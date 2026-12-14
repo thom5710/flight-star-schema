@@ -1,0 +1,61 @@
+// Measures for the flight delay dashboard. Paste into a "_Measures" table in Power BI.
+// Most visuals read fct_route_month (monthly summary). The time-of-day page reads fct_flight.
+//
+// Shares follow BTS's own "Flight Delays at a Glance" split: every scheduled flight is
+// exactly one of on time, delayed (15+ min late), cancelled or diverted, so the four add to 100%.
+
+Flights = SUM ( fct_route_month[scheduled_flights] )
+
+Cancelled Flights = SUM ( fct_route_month[cancelled_flights] )
+
+Diverted Flights = SUM ( fct_route_month[diverted_flights] )
+
+Delayed Flights = SUM ( fct_route_month[arr_delayed_15_flights] )
+
+On-Time Flights =
+    SUM ( fct_route_month[completed_flights] ) - [Delayed Flights]
+
+On-Time % = DIVIDE ( [On-Time Flights], [Flights] )
+
+Delayed % = DIVIDE ( [Delayed Flights], [Flights] )
+
+Cancelled % = DIVIDE ( [Cancelled Flights], [Flights] )
+
+Diverted % = DIVIDE ( [Diverted Flights], [Flights] )
+
+// Average minutes late per delayed flight. arr_delay_min_total only counts lateness
+// (early arrivals are stored as 0), so this isn't pulled down by early flights.
+Avg Minutes Late per Delayed Flight =
+    DIVIDE ( SUM ( fct_route_month[arr_delay_min_total] ), [Delayed Flights] )
+
+// Delay minutes by cause, and each cause's share of the total.
+Cause Minutes Total =
+    SUM ( fct_route_month[carrier_delay_min] )
+        + SUM ( fct_route_month[weather_delay_min] )
+        + SUM ( fct_route_month[nas_delay_min] )
+        + SUM ( fct_route_month[security_delay_min] )
+        + SUM ( fct_route_month[late_aircraft_delay_min] )
+
+Carrier Share = DIVIDE ( SUM ( fct_route_month[carrier_delay_min] ), [Cause Minutes Total] )
+Weather Share = DIVIDE ( SUM ( fct_route_month[weather_delay_min] ), [Cause Minutes Total] )
+Air System Share = DIVIDE ( SUM ( fct_route_month[nas_delay_min] ), [Cause Minutes Total] )
+Security Share = DIVIDE ( SUM ( fct_route_month[security_delay_min] ), [Cause Minutes Total] )
+Late Aircraft Share = DIVIDE ( SUM ( fct_route_month[late_aircraft_delay_min] ), [Cause Minutes Total] )
+
+// Same period last year, for the trend cards.
+On-Time % LY =
+    CALCULATE ( [On-Time %], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+
+On-Time % YoY Change (pts) = ( [On-Time %] - [On-Time % LY] ) * 100
+
+// Time-of-day page (fct_flight, latest 12 months).
+Flights (detail) = COUNTROWS ( fct_flight )
+
+On-Time % (detail) =
+    DIVIDE (
+        CALCULATE ( COUNTROWS ( fct_flight ),
+            fct_flight[is_cancelled] = FALSE (),
+            fct_flight[is_diverted] = FALSE (),
+            fct_flight[is_arr_delayed_15] = FALSE () ),
+        [Flights (detail)]
+    )

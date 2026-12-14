@@ -1,0 +1,8 @@
+# Kept in the repo (no secrets: DuckDB is a local file) so `make build` works after a clone.
+flight_delay_warehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_PATH', '../flights.duckdb') }}"
+      threads: 4

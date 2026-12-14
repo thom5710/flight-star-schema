@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_flights
+    description: "BTS on-time records, renamed and typed. One row per scheduled flight leg."
+    columns:
+      - name: flight_id
+        description: "md5 of date, carrier, flight number, origin and scheduled departure."
+        tests:
+          - not_null
+          - unique:
+              config:
+                severity: warn   # BTS occasionally repeats a record; warn, and count them, rather than fail the build
+      - name: flight_date
+        tests: [not_null]
+      - name: carrier_code
+        tests: [not_null]
+      - name: origin_airport_id
+        tests: [not_null]
+      - name: dest_airport_id
+        tests: [not_null]
+      - name: sched_dep_hour
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+              quote: false
+      - name: cancellation_code
+        tests:
+          - accepted_values:
+              values: ['A', 'B', 'C', 'D']
+
+  - name: stg_airports
+    description: "BTS L_AIRPORT_ID lookup, with city, state and airport name split out."
+    columns:
+      - name: airport_id
+        tests: [not_null, unique]
+
+  - name: stg_carrier_history
+    description: "BTS L_CARRIER_HISTORY lookup, with name and start/end years parsed from the description."
+    columns:
+      - name: carrier_code
+        tests: [not_null]
+      - name: start_year
+        description: "Null here would mean the description didn't match the expected '(YYYY - YYYY)' pattern."
+        tests: [not_null]

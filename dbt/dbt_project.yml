@@ -1,0 +1,26 @@
+name: flight_delay_warehouse
+version: "1.0.0"
+profile: flight_delay_warehouse
+config-version: 2
+
+flags:
+  send_anonymous_usage_stats: false
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+
+vars:
+  # Paths are relative to this dbt/ folder. The test fixture build overrides them.
+  raw_dir: "../data/raw"
+  reference_dir: "../data/reference"
+
+models:
+  flight_delay_warehouse:
+    staging:
+      +materialized: view      # thin renames and casts; no need to store a second copy of 45M rows
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts

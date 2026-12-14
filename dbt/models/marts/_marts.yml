@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: fct_flight
+    description: "Grain: one scheduled flight leg, 2019 to latest. Includes cancelled and diverted flights."
+    columns:
+      - name: flight_id
+        description: "Degenerate key from stg_flights."
+        tests: [not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+      - name: time_of_day_key
+        description: "Scheduled departure hour, local time at the origin."
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_time_of_day'), field: time_of_day_key}
+      - name: origin_airport_key
+        description: "Role-playing key to dim_airport (origin)."
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_airport'), field: airport_key}
+      - name: dest_airport_key
+        description: "Role-playing key to dim_airport (destination)."
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_airport'), field: airport_key}
+      - name: route_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_route'), field: route_key}
+      - name: carrier_key
+        description: "The dim_carrier version valid on the flight date (Type 2 lookup)."
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_carrier'), field: carrier_key}
+      - name: cancellation_reason
+        tests:
+          - accepted_values:
+              values: ['Carrier', 'Weather', 'National Air System', 'Security']
+
+  - name: fct_route_month
+    description: "Aggregate fact. Grain: route x carrier x month. Built from fct_flight for dashboard speed."
+    columns:
+      - name: month_date_key
+        description: "dim_date key of the first day of the month."
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+
+  - name: dim_date
+    columns:
+      - name: date_key
+        tests: [not_null, unique]
+
+  - name: dim_time_of_day
+    columns:
+      - name: time_of_day_key
+        tests: [not_null, unique]
+
+  - name: dim_airport
+    description: "Airports in the flight data, keyed by BTS AirportID."
+    columns:
+      - name: airport_key
+        tests: [not_null, unique]
+      - name: airport_name
+        description: "Null would mean the airport is missing from the BTS lookup file."
+        tests:
+          - not_null:
+              config: {severity: warn}
+
+  - name: dim_carrier
+    description: "Type 2 carrier dimension built from BTS carrier history."
+    columns:
+      - name: carrier_key
+        tests: [not_null, unique]
+      - name: valid_from
+        tests: [not_null]
+      - name: valid_to
+        tests: [not_null]
+
+  - name: dim_route
+    description: "Directional airport pairs."
+    columns:
+      - name: route_key
+        tests: [not_null, unique]
+      - name: route_code
+        tests: [not_null]

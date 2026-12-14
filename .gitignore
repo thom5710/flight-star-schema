@@ -1,0 +1,14 @@
+# Raw downloads and the warehouse file are rebuilt by `make pull` and `make build`.
+data/raw/
+data/interim/
+*.duckdb
+*.duckdb.wal
+outputs/powerbi/*.parquet
+tests/fixtures/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+.venv/
+__pycache__/
+.DS_Store
+dbt/.user.yml

@@ -52,7 +52,9 @@ def main() -> None:
             where d.date_key in (select distinct date_key from marts.fct_flight)
         )"""
     dest = OUT / "fct_flight.parquet"
-    con.execute(f"COPY (select * from marts.fct_flight {where}) TO '{dest}' (FORMAT parquet, COMPRESSION zstd)")
+    # flight_id and tail_number are long unique strings that the dashboard never uses,
+    # and they are most of the file size, so they stay in the warehouse.
+    con.execute(f"COPY (select * exclude (flight_id, tail_number) from marts.fct_flight {where}) TO '{dest}' (FORMAT parquet, COMPRESSION zstd)")
     n = con.execute(f"select count(*) from '{dest}'").fetchone()[0]
     print(f"{dest.name}: {n:,} rows ({'all months' if args.all_flights else 'latest 12 months'})")
 

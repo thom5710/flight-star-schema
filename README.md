@@ -36,7 +36,7 @@ A few decisions worth explaining:
 - **Airport key.** I keyed airports on BTS's permanent airport ID instead of the three-letter code, because codes can move between airports.
 - **Keeping cancellations in the fact table.** Cancelled and diverted flights stay in `fct_flight`, so delay rates and cancellation rates come from the same table and use the same denominator.
 - **Summary table.** Most dashboard questions are monthly and route-level. `fct_route_month` is far smaller than the flight table and stores totals instead of averages, so it can be rolled up to airport, carrier or year without averaging averages. A test reconciles it to the flight table on every build.
-- **Typing in dbt, not in the pull.** The pull script saves BTS's values exactly as published. All of the type conversion happens in one staging model where it can be read and tested.
+- **Type conversion in dbt.** The pull script saves BTS's values exactly as published. All of the type conversion happens in one staging model where it can be read and tested.
 
 The dbt project has 46 tests: keys, relationships between tables, allowed values, row counts from staging to fact, the summary table reconciliation, and a check that BTS's five delay causes add up to the arrival delay.
 

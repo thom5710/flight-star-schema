@@ -25,7 +25,13 @@ from pathlib import Path
 import requests
 
 LOOKUP_URL = "https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_{name}"
-TABLES = {"AIRPORT_ID": "l_airport_id.csv", "CARRIER_HISTORY": "l_carrier_history.csv"}
+# TranStats scrambles the table names in its lookup links (a letter rotation), so the
+# plain names like Y_CARRIER_HISTORY return 404. These are the names its own download
+# page links to, checked Dec 16, 2026.
+TABLES = {
+    "NVecbeg_VQ": "l_airport_id.csv",            # L_AIRPORT_ID
+    "PNeeVRe_UVfgbel": "l_carrier_history.csv",  # L_CARRIER_HISTORY
+}
 OUT_DIR = Path(__file__).resolve().parents[1] / "data" / "reference"
 
 
@@ -36,7 +42,11 @@ def main() -> None:
     for name, filename in TABLES.items():
         r = session.get(LOOKUP_URL.format(name=name), timeout=120)
         r.raise_for_status()
-        text = r.content.decode("utf-8-sig")
+        # Some airport names have accented letters saved in Windows-1252, not UTF-8.
+        try:
+            text = r.content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = r.content.decode("cp1252")
         if not text.startswith('"Code"') and not text.startswith("Code"):
             raise RuntimeError(f"{name}: unexpected response, first line was {text[:80]!r}")
         (OUT_DIR / filename).write_text(text, encoding="utf-8")

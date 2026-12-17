@@ -48,6 +48,19 @@ The dbt project has 46 tests. The full build, 51.7 million rows plus every test,
 2. **Most delay is passed down the line from earlier flights.** In every year since 2022, a plane arriving late from its previous flight accounts for 37% to 41% of all delay minutes, and problems on the airline's side for another 33% to 40%. Weather is 5% to 7% in every year. Once a plane falls behind, every later flight it operates that day starts late.
 3. **Departure time matters more than almost anything you control.** In the last twelve months, 90% of 5 AM departures arrived on time, compared with 65% at 7 and 8 PM. That 25-point gap follows directly from finding 2: delays build up through the day.
 
+**Which causes grew.** Dividing each cause's delay minutes by every scheduled flight (January to October) shows where the extra delay came from:
+
+| Year | Late aircraft | Airline | Air traffic system | Weather | Total |
+|---|---|---|---|---|---|
+| 2019 | 5.2 | 4.0 | 3.2 | 0.8 | 13.2 |
+| 2024 | 6.2 | 5.2 | 2.9 | 0.9 | 15.2 |
+| 2025 | 6.1 | 5.1 | 3.4 | 1.0 | 15.7 |
+| 2026 | 6.7 | 5.4 | 3.4 | 1.0 | 16.5 |
+
+_Minutes of delay per scheduled flight. Security adds less than 0.05 minutes in every year._
+
+Compared with 2019, almost all of the increase is on the airline side: late-arriving aircraft and airline-caused delay together add 2.9 of the 3.3 extra minutes per flight, while the air traffic system category is about where it was in 2019. The drop since 2024 looks different. Air traffic system delay rose from 2.9 to 3.4 minutes per flight in 2025 and stayed there in 2026, which is about 40% of the increase since 2024. Its rise was largest at ORD, LGA, SFO, BOS and DCA. The full table, including 2020 to 2023, is in `outputs/tables/delay_minutes_by_cause_year.csv` (`python scripts/delay_cause_by_year.py` rebuilds it).
+
 ![On-time rate by departure hour](outputs/figures/ontime_by_hour.png)
 
 ![On-time rate by year](outputs/figures/ontime_by_year.png)
@@ -75,7 +88,8 @@ To try the pipeline without downloading anything, `make test-fixture` builds and
 ## Limitations and next steps
 
 - The data only covers the larger reporting carriers. Regional flights sold under a mainline brand show up under the regional airline's code.
-- BTS only records delay causes for flights that arrived 15 or more minutes late.
+- BTS only records delay causes for flights that arrived 15 or more minutes late, and the airlines assign the cause themselves.
+- BTS's "National Aviation System" cause covers air traffic control, heavy traffic, airport operations and weather that isn't severe, all in one bucket. The data can show that this bucket grew, but it can't separate controller staffing from the other parts of it. Some late-aircraft delay also starts as an air traffic delay on an earlier flight, so the table understates how much of the delay began in the air traffic system.
 - The carrier history is recorded by year, so a code change in the middle of a year is dated to January 1.
 - BTS lists 59 flights twice, usually once as cancelled and once as flown. I kept both copies, and a dbt test flags them, because 59 out of 51.7 million doesn't change any result and I'd rather not guess which copy is right.
 - Next, I'd like to add weather station data to separate true weather delays from airport congestion, and load new months incrementally instead of rebuilding the whole fact table.
